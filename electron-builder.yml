@@ -1,0 +1,38 @@
+appId: com.neuzos
+productName: NeuzOS
+publish:
+  provider: generic
+  url: https://github.com/miksik2234-gif/neuzzzzzz/releases/latest/download/
+directories:
+  buildResources: build
+files:
+  - "!**/.vscode/*"
+  - "!dist*/**"
+  - "!src/*"
+  - "!electron.vite.config.{js,ts,mjs,cjs}"
+  - "!{.eslintignore,.eslintrc.cjs,.prettierignore,.prettierrc.yaml,dev-app-update.yml,CHANGELOG.md,README.md}"
+  - "!{.env,.env.*,.npmrc,pnpm-lock.yaml,bun.lock}"
+  - "!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}"
+asarUnpack:
+  - resources/**
+win:
+  executableName: neuzos
+  icon: "resources/icon.ico"
+nsis:
+  artifactName: ${name}-${version}-setup.${ext}
+  shortcutName: ${productName}
+  uninstallDisplayName: ${productName}
+  createDesktopShortcut: always
+mac:
+  icon: "resources/icon.icns"
+  target: "zip"
+  category: Games
+linux:
+  icon: "resources/icon.png"
+  target:
+    - AppImage
+  category: Games
+  maintainer: FlyffU-Community
+appImage:
+  artifactName: ${name}-${version}.${ext}
+npmRebuild: false

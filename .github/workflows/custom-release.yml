@@ -1,0 +1,33 @@
+name: Build Windows release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+      - name: Build installer and update metadata
+        run: |
+          bun run build
+          bunx electron-builder --win --publish never --config.win.signAndEditExecutable=false
+      - name: Publish release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = node -p "require('./package.json').version"
+          $tag = "v$version"
+          gh release view $tag --repo $env:GITHUB_REPOSITORY 2>$null
+          if ($LASTEXITCODE -eq 0) { throw "Release $tag already exists. Increase package.json version before publishing." }
+          gh release create $tag --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "NeuzOS $version" --generate-notes "dist/latest.yml" "dist/neuzos-$version-setup.exe" "dist/neuzos-$version-setup.exe.blockmap"
+          if ($LASTEXITCODE -ne 0) { throw "Release creation failed." }
