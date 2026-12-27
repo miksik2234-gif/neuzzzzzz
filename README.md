@@ -174,7 +174,7 @@ npm run build
 npx electron-builder --win --publish never --config.publish.provider=generic --config.publish.url=$env:NEUZOS_UPDATE_URL
 ```
 
-The example URL is a placeholder. For the default GitHub source, increase the version in `package.json`, commit the change, and run the **Build Windows release** workflow from the repository's Actions tab. It creates a GitHub release containing the matching `latest.yml`, installer, and blockmap. It refuses to replace an existing release; choose a new version each time. The first release still requires users to install the updater-enabled installer manually.
+The example URL is a placeholder. For the default GitHub source, each push to `main` runs **Build Windows release**. The workflow chooses the next patch version from the latest published release (or uses the higher base version in `package.json`), builds the installer, and creates a GitHub release containing the matching `latest.yml`, installer, and blockmap. It does not commit the generated version back to the repository and refuses to replace an existing release. The first release still requires users to install the updater-enabled installer manually.
 
 For a custom host, upload the generated `latest.yml`, installer, and blockmap together to the configured directory. On Linux, build an AppImage on Linux and publish its `latest-linux.yml` and AppImage to that same directory. A running packaged app checks after startup and every six hours, downloads a newer version, and asks before restarting to install it. AppImage updates work only when running the AppImage, not an unpacked Linux directory. The included workflow currently publishes Windows builds only.
 

@@ -1,13 +1,20 @@
 name: Build Windows release
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: write
 
+concurrency:
+  group: windows-release
+  cancel-in-progress: false
+
 jobs:
   release:
+    if: github.ref == 'refs/heads/main'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -16,6 +23,26 @@ jobs:
           bun-version: latest
       - name: Install dependencies
         run: bun install --frozen-lockfile
+      - name: Choose the next release version
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $baseVersion = node -p "require('./package.json').version"
+          if ($baseVersion -notmatch '^\d+\.\d+\.\d+$') { throw "package.json must contain a stable x.y.z version." }
+          $latestTag = gh release view --repo $env:GITHUB_REPOSITORY --json tagName --jq .tagName
+          if ($LASTEXITCODE -ne 0) { throw "Could not read the latest release. Check GitHub access and try again." }
+          if ($latestTag -notmatch '^v(\d+)\.(\d+)\.(\d+)$') { throw "Latest release tag must be in the form vX.Y.Z." }
+          $latestVersion = [version]$latestTag.Substring(1)
+          $minimumVersion = [version]$baseVersion
+          if ($latestVersion -ge $minimumVersion) {
+            $version = "$($latestVersion.Major).$($latestVersion.Minor).$($latestVersion.Build + 1)"
+          } else {
+            $version = $baseVersion
+          }
+          npm version $version --no-git-tag-version --ignore-scripts --allow-same-version
+          if ($LASTEXITCODE -ne 0) { throw "Could not set the release version." }
+          "NEUZOS_RELEASE_VERSION=$version" >> $env:GITHUB_ENV
       - name: Build installer and update metadata
         run: |
           bun run build
@@ -25,7 +52,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $version = node -p "require('./package.json').version"
+          $version = $env:NEUZOS_RELEASE_VERSION
           $tag = "v$version"
           gh release view $tag --repo $env:GITHUB_REPOSITORY 2>$null
           if ($LASTEXITCODE -eq 0) { throw "Release $tag already exists. Increase package.json version before publishing." }
